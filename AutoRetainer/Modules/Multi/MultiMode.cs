@@ -315,7 +315,7 @@ internal static unsafe class MultiMode
                     return;
                 }
             }
-            var eligibleForGcDelivery = (ForceGcDeliveryFor == Data.Identity || CanExpertDeliver()) && EzThrottler.Check($"ExpertDeliver_{Data.Identity}");
+            var eligibleForGcDelivery = ((ForceGcDeliveryFor != null && ForceGcDeliveryFor == Data?.Identity) || CanExpertDeliver()) && EzThrottler.Check($"ExpertDeliver_{Data.Identity}");
             var eligibleForCabinet = CanCabinetDeliver() && EzThrottler.Check($"CabinetDeliver_{Data.Identity}");
             var eligibleForMirage = CanMirageDeliver() && EzThrottler.Check($"MirageDeliver_{Data.Identity}");
             if(ProperOnLogin.PlayerPresent && !P.TaskManager.IsBusy && !VoyageScheduler.Enabled)
