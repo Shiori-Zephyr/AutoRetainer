@@ -38,6 +38,7 @@ internal static unsafe class MultiMode
     internal static bool EnabledSubmarines => Utils.GetActiveMultiModeType().EqualsAny(MultiModeType.Submersibles, MultiModeType.Everything) && (!Utils.IsNightModeActive() || C.NightModeDeployables);
 
     internal static bool Synchronize = false;
+    internal static string ForceGcDeliveryFor = null;
     internal static long NextInteractionAt { get; private set; } = 0;
     internal static ulong LastLogin = 0;
     internal static CircularBuffer<long> Interactions = new(5);
@@ -314,7 +315,7 @@ internal static unsafe class MultiMode
                     return;
                 }
             }
-            var eligibleForGcDelivery = CanExpertDeliver() && EzThrottler.Check($"ExpertDeliver_{Data.Identity}");
+            var eligibleForGcDelivery = (ForceGcDeliveryFor == Data.Identity || CanExpertDeliver()) && EzThrottler.Check($"ExpertDeliver_{Data.Identity}");
             var eligibleForCabinet = CanCabinetDeliver() && EzThrottler.Check($"CabinetDeliver_{Data.Identity}");
             var eligibleForMirage = CanMirageDeliver() && EzThrottler.Check($"MirageDeliver_{Data.Identity}");
             if(ProperOnLogin.PlayerPresent && !P.TaskManager.IsBusy && !VoyageScheduler.Enabled)
@@ -327,6 +328,10 @@ internal static unsafe class MultiMode
                         {
                             TaskRecursiveItemDiscard.EnqueueIfNeeded();
                         }
+                    }
+                    else if(TryRequestGcDeliveryOnFullInventory())
+                    {
+                        eligibleForGcDelivery = true;
                     }
                     else
                     {
@@ -354,6 +359,7 @@ internal static unsafe class MultiMode
                 }
                 else if(eligibleForGcDelivery && !IsOccupied())
                 {
+                    ForceGcDeliveryFor = null;
                     TaskDeliverItems.Enqueue();
                     EzThrottler.Throttle("GcBusy", 60000, true);
                     EzThrottler.Throttle($"ExpertDeliver_{Data.Identity}", 30 * 60 * 1000, true);
@@ -463,6 +469,22 @@ internal static unsafe class MultiMode
         {
             RenderDisableManager.RemoveRequest();
         }
+    }
+
+    internal static bool TryRequestGcDeliveryOnFullInventory()
+    {
+        if(Data == null) return false;
+        if(ForceGcDeliveryFor == Data.Identity) return true;
+        if(!C.FullAutoGCDelivery) return false;
+        if(Data.GCDeliveryType == GCDeliveryType.Disabled) return false;
+        if(GCContinuation.GetFullGCInfo() == null) return false;
+        if(!GCContinuation.IsGCRankSufficientForExpertExchange()) return false;
+        if(!GCContinuation.DoesInventoryHaveDeliverableItem(Utils.PlayerInvetories)) return false;
+        if(!EzThrottler.Throttle($"ForceGcOnFull_{Data.Identity}", 5 * 60 * 1000)) return false;
+        DuoLog.Warning("Inventory is full, delivering items to Grand Company before continuing.");
+        EzThrottler.Reset($"ExpertDeliver_{Data.Identity}");
+        ForceGcDeliveryFor = Data.Identity;
+        return true;
     }
 
     internal static bool CanExpertDeliver()
@@ -934,6 +956,3 @@ internal static unsafe class MultiMode
         }
     }
 }
-
-
-                                    
