@@ -198,7 +198,6 @@ internal static unsafe class VoyageMain
             {
                 if(EzThrottler.Throttle("DoWorkshopPanelTick.ScheduleResend", 1000))
                 {
-                    TaskRecursiveItemDiscard.EnqueueIfNeeded();
                     TaskFinalizeVessel.Enqueue(next, type, true);
                 }
             }
@@ -210,7 +209,6 @@ internal static unsafe class VoyageMain
                     {
                         if(data.ReturnTime != 0)
                         {
-                            TaskRecursiveItemDiscard.EnqueueIfNeeded();
                             TaskFinalizeVessel.Enqueue(next, type, false);
                         }
                         else
