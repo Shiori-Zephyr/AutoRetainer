@@ -45,6 +45,10 @@ internal static unsafe class VoyageMain
                     DuoLog.Warning($"[Voyage] Inventory is full, discarding items before retrying.");
                     TaskRecursiveItemDiscard.EnqueueIfNeeded();
                 }
+                else if(MultiMode.Active && MultiMode.TryRequestGcDeliveryOnFullInventory())
+                {
+                    DuoLog.Warning($"[Voyage] Inventory is full, delivering to Grand Company before retrying.");
+                }
                 else
                 {
                     S.AnomalyWindow.Add($"Your inventory is full. Character excluded from submarines.");
